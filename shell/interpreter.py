@@ -1,8 +1,6 @@
-import os
-import sys
-
 from prompt_toolkit import prompt
-from prompt_toolkit.completion import PathCompleter
+from prompt_toolkit.completion import Completer, Completion, PathCompleter
+from prompt_toolkit.document import Document
 
 from shell.prompt import get_prompt
 from komennot.system import clear, date, whoami, version
@@ -10,6 +8,7 @@ from komennot.filesystem import (
     ls, cd, mkdir, touch, cat, rm, mv, pwd
 )
 from komennot.utility import help
+
 
 KOMENNOT = {
     "ls": lambda osat, kayttis: ls(osat),
@@ -27,17 +26,56 @@ KOMENNOT = {
     "help": lambda osat, kayttis: help()
 }
 
+
+class PyShellCompleter(Completer): # Pakko käyttää luokkaa :D
+    def __init__(self):
+        self.path_completer = PathCompleter()
+
+    def get_completions(self, document, complete_event):
+        text = document.text_before_cursor
+
+        if " " not in text:
+            for komento in list(KOMENNOT) + ["exit"]:
+                if komento.startswith(text):
+                    yield Completion(
+                        komento,
+                        start_position=-len(text)
+                    )
+        else:
+            argumentti = text.rsplit(" ", 1)[-1]
+
+            path_document = Document(
+                text=argumentti,
+                cursor_position=len(argumentti)
+            )
+
+            for completion in self.path_completer.get_completions(
+                path_document, complete_event
+            ):
+                yield Completion(
+                    completion.text,
+                    start_position=completion.start_position
+                )
+
+
+TAYDENNYS = PyShellCompleter()
+
+
 def komentotulkki(kayttis):
     while True:
         kehote = get_prompt(kayttis)
 
-        if sys.stdin.isatty():
+        try:
             komento = prompt(
                 kehote,
-                completer=PathCompleter()
+                completer=TAYDENNYS,
+                complete_while_typing=False
             )
-        else:
-            komento = input(kehote)
+        except KeyboardInterrupt:
+            print(f"Käytä exit-komentoa sulkeaksesi PyShellin.")
+            continue
+        except EOFError:
+            break
 
         osat = komento.split()
 
@@ -48,9 +86,9 @@ def komentotulkki(kayttis):
             print("PyShell suljetaan!")
             break
 
-        komento = KOMENNOT.get(osat[0])
+        kasittelija = KOMENNOT.get(osat[0])
 
-        if komento:
-            komento(osat, kayttis)
+        if kasittelija:
+            kasittelija(osat, kayttis)
         else:
             print("Tuntematon komento!")
