@@ -12,19 +12,19 @@ from komennot.filesystem import (
 from komennot.utility import help
 
 KOMENNOT = {
-    "ls": ls,
-    "cd": cd,
-    "mkdir": mkdir,
-    "touch": touch,
-    "cat": cat,
-    "rm": rm,
-    "mv": mv,
-    "pwd": pwd,
-    "clear": clear,
-    "date": date,
-    "whoami": whoami,
-    "version": version,
-    "help": help
+    "ls": lambda osat, kayttis: ls(osat),
+    "cd": lambda osat, kayttis: cd(osat),
+    "mkdir": lambda osat, kayttis: mkdir(osat),
+    "touch": lambda osat, kayttis: touch(osat),
+    "cat": lambda osat, kayttis: cat(osat),
+    "rm": lambda osat, kayttis: rm(osat),
+    "mv": lambda osat, kayttis: mv(osat),
+    "pwd": lambda osat, kayttis: pwd(),
+    "clear": lambda osat, kayttis: clear(),
+    "date": lambda osat, kayttis: date(),
+    "whoami": lambda osat, kayttis: whoami(kayttis),
+    "version": lambda osat, kayttis: version(),
+    "help": lambda osat, kayttis: help()
 }
 
 def komentotulkki(kayttis):
@@ -51,11 +51,6 @@ def komentotulkki(kayttis):
         komento = KOMENNOT.get(osat[0])
 
         if komento:
-            if osat[0] in ["cd", "mkdir", "touch", "cat", "rm", "mv", "ls"]:
-                komento(osat)
-            elif osat[0] == "whoami":
-                komento(kayttis)
-            else:
-                komento()
+            komento(osat, kayttis)
         else:
             print("Tuntematon komento!")

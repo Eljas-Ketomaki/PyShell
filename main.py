@@ -1,3 +1,4 @@
+from shell.auth import authenticate, setup_root, read_password
 from shell.interpreter import komentotulkki
 
 def terve():
@@ -7,16 +8,18 @@ def terve():
     print("================================")
 
 def kirjaantuminen():
-    kayttis = input("Käyttäjänimi: ")
-    salasana = input("Salasana: ")
+    while True:
+        kayttis = input("Käyttäjätunnus: ")
+        salasana = read_password("Salasana: ")
 
-    # Lisää getpass myöhemmin
-    if kayttis == "root" and salasana == "root":
-        print(f"Tervetuloa PyShell komentotulkkiin {kayttis}!")
-        komentotulkki(kayttis)
-    else:
-        print("Väärä käyttäjänimi tai salasana!")
+        if authenticate(kayttis, salasana):
+            print(f"Tervetuloa, {kayttis}!")
+            komentotulkki(kayttis)
+            break
+
+        print("Virheellinen käyttäjätunnus tai salasana.")
 
 if __name__ == "__main__":
     terve()
+    setup_root()
     kirjaantuminen()
