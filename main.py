@@ -1,26 +1,25 @@
-from shell.auth import authenticate, setup_root, read_password
+from shell.auth import todenna_kayttaja, alusta_root, lue_salasana
 from shell.interpreter import komentotulkki
 
-def terve():
+def nayta_tervetuloa():
     print("================================")
     print("            PyShell")
     print("            Versio 1.0")
     print("================================")
 
-def kirjaantuminen():
+def kirjaudu_sisaan():
     while True:
-        kayttis = input("Käyttäjätunnus: ")
-        salasana = read_password("Salasana: ")
+        kayttajatunnus = input("Käyttäjätunnus: ")
+        salasana = lue_salasana("Salasana: ")
 
-        if authenticate(kayttis, salasana):
-            print(f"Tervetuloa, {kayttis}!")
-            komentotulkki(kayttis)
+        if todenna_kayttaja(kayttajatunnus, salasana):
+            print(f"Tervetuloa, {kayttajatunnus}!")
+            komentotulkki(kayttajatunnus)
             break
 
         print("Virheellinen käyttäjätunnus tai salasana.")
 
 if __name__ == "__main__":
-    terve()
-    setup_root()
-    kirjaantuminen()
-    
+    nayta_tervetuloa()
+    alusta_root()
+    kirjaudu_sisaan()

@@ -1,171 +1,169 @@
+import sys
 import json
-import secrets
 import hashlib
+import secrets
 import hmac
 
 from pathlib import Path
 from getpass import getpass
 
-import sys
-
-def read_password(prompt_text):
-    if sys.stdin.isatty():
-        return getpass(prompt_text)
-    else:
-        return input(prompt_text)
-
 # Käyttäjätietokannan sijainti
-USER_FILE = (
+KAYTTAJA_TIEDOSTO = (
     Path(__file__).resolve().parent.parent
     / "config"
     / "users.json"
 )
 
 # Salasanan tiivistämisen asetukset
-HASH_ALGORITHM = "sha256"
-HASH_ITERATIONS = 600_000
+TIIVISTE_ALGORITMI = "sha256"
+TIIVISTE_KIERROKSET = 600_000
 
-def load_users():
-    # Lataa käyttäjät JSON-tiedostosta
+def lue_salasana(kehote):
+    if sys.stdin.isatty():
+        return getpass(kehote)
+    return input(kehote)
 
-    USER_FILE.parent.mkdir(parents=True, exist_ok=True)
+def lataa_kayttajat():
+    """Lataa käyttäjät JSON-tiedostosta."""
 
-    if not USER_FILE.exists():
-        save_users({})
+    KAYTTAJA_TIEDOSTO.parent.mkdir(parents=True, exist_ok=True)
+
+    if not KAYTTAJA_TIEDOSTO.exists():
+        tallenna_kayttajat({})
         return {}
 
-    with open(USER_FILE, "r", encoding="utf-8") as file:
-        return json.load(file)
+    with open(KAYTTAJA_TIEDOSTO, "r", encoding="utf-8") as tiedosto:
+        return json.load(tiedosto)
 
-def save_users(users):
-    # Tallentaa käyttäjät JSON-tiedostoon
+def tallenna_kayttajat(kayttajat):
+    """Tallentaa käyttäjät JSON-tiedostoon."""
 
-    USER_FILE.parent.mkdir(parents=True, exist_ok=True)
+    KAYTTAJA_TIEDOSTO.parent.mkdir(parents=True, exist_ok=True)
 
-    with open(USER_FILE, "w", encoding="utf-8") as file:
-        json.dump(users, file, indent=4)
+    with open(KAYTTAJA_TIEDOSTO, "w", encoding="utf-8") as tiedosto:
+        json.dump(kayttajat, tiedosto, indent=4, ensure_ascii=False)
 
-def hash_password(password, salt=None):
-    # Luo salasanasta turvallisen tiivisteen
+def tiivista_salasana(salasana, suola=None):
+    """Luo salasanasta turvallisen tiivisteen."""
 
-    if salt is None:
-        salt = secrets.token_bytes(32)
+    if suola is None:
+        suola = secrets.token_bytes(32)
 
-    password_hash = hashlib.pbkdf2_hmac(
-        HASH_ALGORITHM,
-        password.encode("utf-8"),
-        salt,
-        HASH_ITERATIONS
+    salasanatiiviste = hashlib.pbkdf2_hmac(
+        TIIVISTE_ALGORITMI,
+        salasana.encode("utf-8"),
+        suola,
+        TIIVISTE_KIERROKSET
     )
 
     return {
-        "salt": salt.hex(),
-        "hash": password_hash.hex(),
-        "iterations": HASH_ITERATIONS
+        "suola": suola.hex(),
+        "tiiviste": salasanatiiviste.hex(),
+        "kierrokset": TIIVISTE_KIERROKSET
     }
 
-def verify_password(password, stored_data):
-    # Tarkistaa salasanan oikeellisuuden
+def tarkista_salasana(salasana, tallennetut_tiedot):
+    """Tarkistaa salasanan oikeellisuuden."""
 
-    salt = bytes.fromhex(stored_data["salt"])
+    suola = bytes.fromhex(tallennetut_tiedot["suola"])
 
-    password_hash = hashlib.pbkdf2_hmac(
-        HASH_ALGORITHM,
-        password.encode("utf-8"),
-        salt,
-        stored_data["iterations"]
+    salasanatiiviste = hashlib.pbkdf2_hmac(
+        TIIVISTE_ALGORITMI,
+        salasana.encode("utf-8"),
+        suola,
+        tallennetut_tiedot["kierrokset"]
     )
 
     return hmac.compare_digest(
-        password_hash.hex(),
-        stored_data["hash"]
+        salasanatiiviste.hex(),
+        tallennetut_tiedot["tiiviste"]
     )
 
-def authenticate(username, password):
-    # Tarkistaa käyttäjätunnuksen ja salasanan
+def todenna_kayttaja(kayttajatunnus, salasana):
+    """Tarkistaa käyttäjätunnuksen ja salasanan."""
 
-    users = load_users()
+    kayttajat = lataa_kayttajat()
 
-    if username not in users:
+    if kayttajatunnus not in kayttajat:
         return False
 
-    return verify_password(
-        password,
-        users[username]
+    return tarkista_salasana(
+        salasana,
+        kayttajat[kayttajatunnus]
     )
 
-def create_user(current_user, username, password):
-    # Luo uuden käyttäjän. Vain root saa käyttää tätä
+def lisaa_kayttaja(nykyinen_kayttaja, kayttajatunnus, salasana):
+    """Luo uuden käyttäjän. Vain root saa käyttää tätä."""
 
-    if current_user != "root":
+    if nykyinen_kayttaja != "root":
         raise PermissionError("Vain root voi luoda käyttäjiä.")
 
-    if not username or len(username) > 32:
+    if not kayttajatunnus or len(kayttajatunnus) > 32:
         raise ValueError("Virheellinen käyttäjätunnus.")
 
-    if not all(c.isalnum() or c in "_-" for c in username):
+    if not all(merkki.isalnum() or merkki in "_-" for merkki in kayttajatunnus):
         raise ValueError("Käyttäjätunnuksessa saa olla vain kirjaimia, numeroita, _ ja -.")
 
-    if not password:
+    if not salasana:
         raise ValueError("Salasana ei voi olla tyhjä.")
 
-    users = load_users()
+    kayttajat = lataa_kayttajat()
 
-    if username in users:
+    if kayttajatunnus in kayttajat:
         raise ValueError("Käyttäjä on jo olemassa.")
 
-    users[username] = hash_password(password)
+    kayttajat[kayttajatunnus] = tiivista_salasana(salasana)
 
-    save_users(users)
+    tallenna_kayttajat(kayttajat)
 
-def delete_user(current_user, username):
-    # Poistaa käyttäjän. Vain root saa käyttää tätä
+def poista_kayttaja(nykyinen_kayttaja, kayttajatunnus):
+    """Poistaa käyttäjän. Vain root saa käyttää tätä."""
 
-    if current_user != "root":
+    if nykyinen_kayttaja != "root":
         raise PermissionError("Vain root voi poistaa käyttäjiä.")
 
-    if username == "root":
+    if kayttajatunnus == "root":
         raise PermissionError("Root-käyttäjää ei voi poistaa.")
 
-    users = load_users()
+    kayttajat = lataa_kayttajat()
 
-    if username not in users:
+    if kayttajatunnus not in kayttajat:
         raise ValueError("Käyttäjää ei löydy.")
 
-    del users[username]
+    del kayttajat[kayttajatunnus]
 
-    save_users(users)
+    tallenna_kayttajat(kayttajat)
 
-def list_users():
-    # Palauttaa listan käyttäjätunnuksista
+def hae_kayttajat():
+    """Palauttaa listan käyttäjätunnuksista."""
 
-    users = load_users()
-    return sorted(users.keys())
+    kayttajat = lataa_kayttajat()
+    return sorted(kayttajat.keys())
 
-def setup_root():
-    users = load_users()
+def alusta_root():
+    """Luo ensimmäisen root-käyttäjän."""
 
-    # Jos käyttäjiä on jo olemassa, ei tehdä uutta root-käyttäjää
-    if users:
+    kayttajat = lataa_kayttajat()
+
+    if kayttajat:
         return
 
     print("PyShell: Ensimmäisen root-käyttäjän luominen")
 
     while True:
-        password = read_password("Root-salasana: ")
-        confirmation = read_password("Vahvista salasana: ")
+        salasana = lue_salasana("Root-salasana: ")
+        vahvistus = lue_salasana("Vahvista salasana: ")
 
-        if not password:
+        if not salasana:
             print("Salasana ei voi olla tyhjä.")
             continue
 
-        if password != confirmation:
+        if salasana != vahvistus:
             print("Salasanat eivät täsmää.")
             continue
 
-        # Luodaan root-käyttäjä ja tallennetaan salasana hashattuna
-        users["root"] = hash_password(password)
-        save_users(users)
+        kayttajat["root"] = tiivista_salasana(salasana)
+        tallenna_kayttajat(kayttajat)
 
         print("Root-käyttäjä luotu!")
         break

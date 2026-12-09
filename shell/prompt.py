@@ -1,14 +1,14 @@
 import os
 
-def get_prompt(kayttis):
+def hae_kehote(kayttaja):
     kotihakemisto = os.path.expanduser("~")
-    nykyinen = os.getcwd()
+    nykyinen_hakemisto = os.getcwd()
 
-    if nykyinen == kotihakemisto:
+    if nykyinen_hakemisto == kotihakemisto:
         polku = "~"
-    elif nykyinen.startswith(kotihakemisto + os.sep):
-        polku = "~/" + os.path.basename(nykyinen)
+    elif nykyinen_hakemisto.startswith(kotihakemisto + os.sep):
+        polku = "~/" + os.path.basename(nykyinen_hakemisto)
     else:
-        polku = os.path.basename(nykyinen)
+        polku = os.path.basename(nykyinen_hakemisto)
 
-    return f"{kayttis}@pyshell:{polku}$ "
+    return f"{kayttaja}@pyshell:{polku}$ "
