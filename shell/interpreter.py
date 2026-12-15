@@ -27,6 +27,7 @@ from komennot.filesystem import (
     ls, cd, mkdir, touch, cat, rm, mv, pwd
 )
 from komennot.utility import help
+from komennot.python import suorita_python
 
 def lisaa_kayttaja_komento(nykyinen_kayttaja):
     if nykyinen_kayttaja != "root":
@@ -94,6 +95,7 @@ KOMENNOT = {
     "users": lambda osat, kayttaja: nayta_kayttajat(),
     "userdel": lambda osat, kayttaja: poista_kayttaja_komento(osat, kayttaja),
     "nano": lambda osat, kayttaja: nano(osat),
+    "python": lambda osat, kayttaja: suorita_python(osat),
 }
 
 class PyShellCompleter(Completer):
