@@ -14,6 +14,7 @@ def kirjaudu_sisaan():
 
         if todenna_kayttaja(kayttajatunnus, salasana):
             print(f"Tervetuloa, {kayttajatunnus}!")
+            print("Kirjoita help jos tarvitset apua")
             komentotulkki(kayttajatunnus)
             break
 

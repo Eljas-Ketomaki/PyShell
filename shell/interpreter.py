@@ -4,6 +4,7 @@ from prompt_toolkit.document import Document
 from shell.auth import lisaa_kayttaja, poista_kayttaja, hae_kayttajat, lue_salasana
 from shell.prompt import hae_kehote
 from komennot.system import clear, date, whoami, version
+from komennot.editor import nano
 from komennot.filesystem import (
     ls, cd, mkdir, touch, cat, rm, mv, pwd
 )
@@ -92,6 +93,7 @@ KOMENNOT = {
     "useradd": lambda osat, kayttaja: lisaa_kayttaja_komento(kayttaja),
     "users": lambda osat, kayttaja: nayta_kayttajat(),
     "userdel": lambda osat, kayttaja: poista_kayttaja_komento(osat, kayttaja),
+    "nano": lambda osat, kayttaja: nano(osat),
 }
 
 class PyShellCompleter(Completer):
