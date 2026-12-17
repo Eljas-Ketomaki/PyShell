@@ -1,14 +1,4 @@
-from prompt_toolkit import prompt
-from prompt_toolkit.completion import Completer, Completion, PathCompleter
-from prompt_toolkit.document import Document
-from shell.auth import lisaa_kayttaja, poista_kayttaja, hae_kayttajat, lue_salasana
-from shell.prompt import hae_kehote
-from komennot.system import clear, date, whoami, version
 from komennot.editor import nano
-from komennot.filesystem import (
-    ls, cd, mkdir, touch, cat, rm, mv, pwd
-)
-from komennot.utility import help
 
 from prompt_toolkit import prompt
 from prompt_toolkit.completion import Completer, Completion, PathCompleter

@@ -1,35 +1,34 @@
 import random
 
 print("1. (1-10) 2. (1-100) 3. (1-1000)")
-taso = input("Valitse vaikeustaso:")
+taso = input("Valitse vaikeustaso: ")
 
-luku = input(f"Valitse luku väliltä {taso}")
+if taso == "1":
+    kone = random.randint(1, 10)
+elif taso == "2":
+    kone = random.randint(1, 100)
+elif taso == "3":
+    kone = random.randint(1, 1000)
+else:
+    print("Tuntematon komento!")
+    exit()
 
 while True:
-    if taso == 1:
-        kone = random.randint(1, 10)
+    try:
+        luku = int(input("Valitse luku: "))
+    except ValueError:
+        print("Anna kokonaisluku!")
+        continue
 
-        if kone == luku:
-            print(f"Voitit! Luku oli {kone}")
+    if luku == kone:
+        print(f"Voitit! Luku oli {kone}")
+        valinta = input("Haluatko pelata uudestaan? (k/e): ")
+        if valinta == "k":
+            continue
+        else:
             break
-        else:
-            print("Väärin!")
 
-    elif taso == 2:
-        kone2 = random.randint(1, 100)
-
-        if kone2 == luku:
-            print(f"Voitit! Luku oli {kone2}")
-            break
-        else:
-            print("Väärin!")
-
-    elif taso == 3:
-        kone3 = random.randint(1, 1000)
-
-        if kone3 == luku:
-            print(f"Oikein! Luku oli {kone3}")
-        else:
-            print("Väärin!")
+    elif luku < kone:
+        print("Väärin! Luku on suurempi.")
     else:
-        print("Tuntematon komento!")
+        print("Väärin! Luku on pienempi.")
