@@ -95,6 +95,7 @@ def todenna_kayttaja(kayttajatunnus, salasana):
 def lisaa_kayttaja(nykyinen_kayttaja, kayttajatunnus, salasana):
     """Luo uuden käyttäjän. Vain root saa käyttää tätä."""
 
+    # Try except toimis tässä myös
     if nykyinen_kayttaja != "root":
         raise PermissionError("Vain root voi luoda käyttäjiä.")
 

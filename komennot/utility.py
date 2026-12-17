@@ -13,4 +13,5 @@ def help():
     print("rm - Poistaa tiedoston tai hakemiston")
     print("mv - Siirtää tai nimeää tiedoston")
     print("useradd - Luo uuden käyttäjän")
+    print("python - Käynnistää python skriptin")
     print("exit - Sulkee PyShellin")

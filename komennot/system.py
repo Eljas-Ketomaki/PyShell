@@ -8,6 +8,7 @@ def date():
     nyt = datetime.now()
     print(nyt.strftime("%d.%m.%Y %H:%M:%S"))
 
+
 def whoami(kayttis):
     print(kayttis)
 

@@ -1,4 +1,6 @@
-from komennot.editor import nano
+# Huuhu, monta importtia :D
+
+from koti.ohjelmat.Nano import nano
 
 from prompt_toolkit import prompt
 from prompt_toolkit.completion import Completer, Completion, PathCompleter
