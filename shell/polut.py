@@ -1,8 +1,6 @@
 import os
 
-KOTIHAKEMISTO = os.path.realpath(
-    os.path.join(os.path.dirname(__file__), "..", "koti")
-)
+from shell.sijainnit import KOTIHAKEMISTO
 
 NYKYISET_HAKEMISTOT = {}
 

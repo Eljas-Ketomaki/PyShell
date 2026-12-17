@@ -4,15 +4,9 @@ import hashlib
 import secrets
 import hmac
 
-from pathlib import Path
 from getpass import getpass
 
-# Käyttäjätietokannan sijainti
-KAYTTAJA_TIEDOSTO = (
-    Path(__file__).resolve().parent.parent
-    / "config"
-    / "users.json"
-)
+from shell.sijainnit import KAYTTAJA_TIEDOSTO
 
 # Salasanan tiivistämisen asetukset
 TIIVISTE_ALGORITMI = "sha256"
