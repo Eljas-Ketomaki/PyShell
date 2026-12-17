@@ -1,13 +1,18 @@
 import subprocess
 import sys
 import os
+from shell.polut import hae_polku, tarkista_polku
 
-def suorita_python(osat):
+def suorita_python(osat, kayttaja):
     if len(osat) < 2:
         print("Käyttö: python <tiedosto.py> [argumentit]")
         return
 
-    tiedosto = os.path.abspath(osat[1])
+    if not tarkista_polku(osat[1], kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    tiedosto = hae_polku(osat[1], kayttaja)
 
     if not os.path.isfile(tiedosto):
         print(f"Tiedostoa ei löydy: {osat[1]}")

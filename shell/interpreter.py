@@ -1,10 +1,18 @@
 # Huuhu, monta importtia :D
 
-from koti.ohjelmat.Nano import nano
+from komennot.Nano import nano
+
+from komennot.filesystem import cp
 
 from prompt_toolkit import prompt
-from prompt_toolkit.completion import Completer, Completion, PathCompleter
-from prompt_toolkit.document import Document
+from prompt_toolkit.completion import Completer, Completion
+
+import os
+
+from shell.polut import (
+    hae_polku,
+    tarkista_polku
+)
 
 from shell.prompt import hae_kehote
 from shell.auth import (
@@ -70,14 +78,15 @@ def poista_kayttaja_komento(osat, nykyinen_kayttaja):
         print(f"Virhe: {virhe}")
 
 KOMENNOT = {
-    "ls": lambda osat, kayttaja: ls(osat),
-    "cd": lambda osat, kayttaja: cd(osat),
-    "mkdir": lambda osat, kayttaja: mkdir(osat),
-    "touch": lambda osat, kayttaja: touch(osat),
-    "cat": lambda osat, kayttaja: cat(osat),
-    "rm": lambda osat, kayttaja: rm(osat),
-    "mv": lambda osat, kayttaja: mv(osat),
-    "pwd": lambda osat, kayttaja: pwd(),
+    "ls": lambda osat, kayttaja: ls(osat, kayttaja),
+    "cd": lambda osat, kayttaja: cd(osat, kayttaja),
+    "mkdir": lambda osat, kayttaja: mkdir(osat, kayttaja),
+    "touch": lambda osat, kayttaja: touch(osat, kayttaja),
+    "cat": lambda osat, kayttaja: cat(osat, kayttaja),
+    "rm": lambda osat, kayttaja: rm(osat, kayttaja),
+    "mv": lambda osat, kayttaja: mv(osat, kayttaja),
+    "cp": lambda osat, kayttaja: cp(osat, kayttaja),
+    "pwd": lambda osat, kayttaja: pwd(kayttaja),
     "clear": lambda osat, kayttaja: clear(),
     "date": lambda osat, kayttaja: date(),
     "whoami": lambda osat, kayttaja: whoami(kayttaja),
@@ -86,14 +95,13 @@ KOMENNOT = {
     "useradd": lambda osat, kayttaja: lisaa_kayttaja_komento(kayttaja),
     "users": lambda osat, kayttaja: nayta_kayttajat(),
     "userdel": lambda osat, kayttaja: poista_kayttaja_komento(osat, kayttaja),
-    "nano": lambda osat, kayttaja: nano(osat),
-    "python": lambda osat, kayttaja: suorita_python(osat),
+    "nano": lambda osat, kayttaja: nano(osat, kayttaja),
+    "python": lambda osat, kayttaja: suorita_python(osat, kayttaja),
 }
 
 class PyShellCompleter(Completer):
-    # prompt_toolkit vaatii Completer-luokan.
-    def __init__(self):
-        self.polku_taydennys = PathCompleter()
+    def __init__(self, kayttaja):
+        self.kayttaja = kayttaja
 
     def get_completions(self, document, complete_event):
         teksti = document.text_before_cursor
@@ -105,32 +113,48 @@ class PyShellCompleter(Completer):
                         komento,
                         start_position=-len(teksti)
                     )
+            return
+
+        argumentti = teksti.rsplit(" ", 1)[-1]
+
+        if "/" in argumentti:
+            hakemisto, alku = argumentti.rsplit("/", 1)
+            hakemisto = hakemisto or "/"
         else:
-            argumentti = teksti.rsplit(" ", 1)[-1]
+            hakemisto = "."
+            alku = argumentti
 
-            polku_dokumentti = Document(
-                text=argumentti,
-                cursor_position=len(argumentti)
-            )
+        if not tarkista_polku(hakemisto, self.kayttaja):
+            return
 
-            for taydennys in self.polku_taydennys.get_completions(
-                polku_dokumentti, complete_event
-            ):
+        fyysinen_polku = hae_polku(hakemisto, self.kayttaja)
+
+        try:
+            for nimi in sorted(os.listdir(fyysinen_polku)):
+                if not nimi.startswith(alku):
+                    continue
+
+                kohde = os.path.join(fyysinen_polku, nimi)
+                paate = "/" if os.path.isdir(kohde) else ""
+
                 yield Completion(
-                    taydennys.text,
-                    start_position=taydennys.start_position
+                    nimi + paate,
+                    start_position=-len(alku)
                 )
 
-TAYDENNYS = PyShellCompleter()
+        except (FileNotFoundError, NotADirectoryError, PermissionError):
+            return
 
 def komentotulkki(nykyinen_kayttaja):
+    taydennys = PyShellCompleter(nykyinen_kayttaja)
+
     while True:
         kehote = hae_kehote(nykyinen_kayttaja)
 
         try:
             komento = prompt(
                 kehote,
-                completer=TAYDENNYS,
+                completer=taydennys,
                 complete_while_typing=False
             )
         except KeyboardInterrupt:

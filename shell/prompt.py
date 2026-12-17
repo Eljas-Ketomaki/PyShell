@@ -1,14 +1,17 @@
 import os
 
-def hae_kehote(kayttaja):
-    kotihakemisto = os.path.expanduser("~")
-    nykyinen_hakemisto = os.getcwd()
+from shell.polut import hae_nykyinen_hakemisto, hae_polku
 
-    if nykyinen_hakemisto == kotihakemisto:
-        polku = "~"
-    elif nykyinen_hakemisto.startswith(kotihakemisto + os.sep):
-        polku = "~/" + os.path.basename(nykyinen_hakemisto)
+
+def hae_kehote(kayttaja):
+    koti = hae_polku("/", kayttaja)
+    nykyinen = hae_nykyinen_hakemisto(kayttaja)
+
+    suhteellinen = os.path.relpath(nykyinen, koti)
+
+    if suhteellinen == ".":
+        polku = "/"
     else:
-        polku = os.path.basename(nykyinen_hakemisto)
+        polku = "/" + suhteellinen.replace(os.sep, "/")
 
     return f"{kayttaja}@pyshell:{polku}$ "

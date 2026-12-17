@@ -12,6 +12,7 @@ def help():
     print("cat - Näyttää tiedoston sisällön")
     print("rm - Poistaa tiedoston tai hakemiston")
     print("mv - Siirtää tai nimeää tiedoston")
+    print("cp - Kopioi tiedoston tai hakemiston")
     print("useradd - Luo uuden käyttäjän")
     print("python - Käynnistää python skriptin")
     print("exit - Sulkee PyShellin")

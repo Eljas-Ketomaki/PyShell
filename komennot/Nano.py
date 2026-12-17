@@ -6,21 +6,28 @@ from prompt_toolkit.layout.controls import FormattedTextControl
 from prompt_toolkit.styles import Style
 from prompt_toolkit.widgets import TextArea, SearchToolbar
 from prompt_toolkit.search import start_search
+from shell.polut import hae_polku, tarkista_polku
 
-def nano(osat):
+def nano(osat, kayttaja):
     if len(osat) < 2:
         print("Käyttö: nano <tiedosto>")
         return
 
     nimi = osat[1]
+
+    if not tarkista_polku(nimi, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    kohde = hae_polku(nimi, kayttaja)
+
     print(f"Avataan tiedosto: {nimi}")
 
     try:
-        with open(nimi, "r", encoding="utf-8") as tiedosto:
+        with open(kohde, "r", encoding="utf-8") as tiedosto:
             sisalto = tiedosto.read()
     except FileNotFoundError:
         sisalto = ""
-        print("Uusi tiedosto.")
 
     alkuperainen = sisalto
 
@@ -89,7 +96,7 @@ def nano(osat):
 
         if toiminto == "tallenna":
             try:
-                with open(nimi, "w", encoding="utf-8") as tiedosto:
+                with open(kohde, "w", encoding="utf-8") as tiedosto:
                     tiedosto.write(sisalto)
                 alkuperainen = sisalto
                 print(f"Tiedosto tallennettu: {nimi}")

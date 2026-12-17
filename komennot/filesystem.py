@@ -1,10 +1,43 @@
 import os
+import shutil
 
-def pwd():
-    print(os.getcwd())
+from shell.polut import (
+    hae_polku,
+    hae_nykyinen_hakemisto,
+    tarkista_polku,
+    aseta_nykyinen_hakemisto
+)
 
-def ls(osat):
+def pwd(kayttaja):
+
+    kotipolku = hae_polku("/", kayttaja)
+
+    nykyinen = hae_nykyinen_hakemisto(kayttaja)
+
+    suhteellinen = os.path.relpath(nykyinen, kotipolku)
+
+    if suhteellinen == ".":
+        print("/")
+    else:
+        print("/" + suhteellinen.replace(os.sep, "/"))
+
+def cd(osat, kayttaja):
+    if len(osat) < 2:
+        aseta_nykyinen_hakemisto("/", kayttaja)
+        return
+
+    polku = osat[1]
+
+    if not tarkista_polku(polku, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    if not aseta_nykyinen_hakemisto(polku, kayttaja):
+        print("Hakemistoa ei löydy tai polku ei ole hakemisto.")
+
+def ls(osat, kayttaja):
     polku = "."
+
     yksityiskohtainen = "-l" in osat
     piilotetut = "-a" in osat
 
@@ -12,6 +45,12 @@ def ls(osat):
         if not osa.startswith("-"):
             polku = osa
             break
+
+    if not tarkista_polku(polku, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    polku = hae_polku(polku, kayttaja)
 
     try:
         tiedostot = os.listdir(polku)
@@ -22,6 +61,11 @@ def ls(osat):
                 if not tiedosto.startswith(".")
             ]
 
+        tiedostot = [
+            tiedosto for tiedosto in tiedostot
+            if tiedosto != "__pycache__"
+        ]
+
         for tiedosto in sorted(tiedostot):
             koko_polku = os.path.join(polku, tiedosto)
 
@@ -29,117 +73,111 @@ def ls(osat):
                 tiedot = os.stat(koko_polku)
                 koko = tiedot.st_size
 
-                if os.path.isdir(koko_polku):
-                    tyyppi = "DIR "
-                else:
-                    tyyppi = "FILE"
+                tyyppi = "DIR " if os.path.isdir(koko_polku) else "FILE"
 
                 print(f"{tyyppi} {koko:>10} B  {tiedosto}")
-
             else:
                 print(tiedosto)
 
     except FileNotFoundError:
         print("Hakemistoa ei löydy.")
-
     except NotADirectoryError:
         print("Annettu polku ei ole hakemisto.")
-
     except PermissionError:
         print("Ei käyttöoikeutta hakemistoon.")
+    except OSError as virhe:
+        print(f"Virhe hakemiston lukemisessa: {virhe}")
 
-    except OSError as e:
-        print(f"Virhe hakemiston lukemisessa: {e}")
-
-def cd(osat):
+def cd(osat, kayttaja):
     if len(osat) < 2:
-        print("Käyttö: cd <hakemisto>")
+        aseta_nykyinen_hakemisto("/", kayttaja)
         return
 
     polku = osat[1]
 
-    try:
-        os.chdir(polku)
+    if not tarkista_polku(polku, kayttaja):
+        print("Pääsy estetty.")
+        return
 
-    except FileNotFoundError:
-        print("Hakemistoa ei löydy.")
+    if not aseta_nykyinen_hakemisto(polku, kayttaja):
+        print("Hakemistoa ei löydy tai polku ei ole hakemisto.")
 
-    except NotADirectoryError:
-        print("Polku ei ole hakemisto.")
-
-    except PermissionError:
-        print("Ei käyttöoikeutta hakemistoon.")
-
-def mkdir(osat):
+def mkdir(osat, kayttaja):
     if len(osat) < 2:
         print("Käyttö: mkdir <hakemisto>")
         return
 
     nimi = osat[1]
 
-    try:
-        os.mkdir(nimi)
-        print(f"Hakemisto luotu: {nimi}")
+    if not tarkista_polku(nimi, kayttaja):
+        print("Pääsy estetty.")
+        return
 
+    kohde = hae_polku(nimi, kayttaja)
+
+    try:
+        os.mkdir(kohde)
+        print(f"Hakemisto luotu: {nimi}")
     except FileExistsError:
         print("Hakemisto tai tiedosto on jo olemassa.")
-
     except PermissionError:
         print("Ei käyttöoikeutta hakemiston luomiseen.")
+    except OSError as virhe:
+        print(f"Virhe hakemiston luomisessa: {virhe}")
 
-    except OSError as e:
-        print(f"Virhe hakemiston luomisessa: {e}")
-
-def touch(osat):
+def touch(osat, kayttaja):
     if len(osat) < 2:
         print("Käyttö: touch <tiedosto>")
         return
 
     nimi = osat[1]
 
+    if not tarkista_polku(nimi, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    kohde = hae_polku(nimi, kayttaja)
+
     try:
-        with open(nimi, "x") as tiedosto:
+        with open(kohde, "x", encoding="utf-8"):
             pass
-
         print(f"Tiedosto luotu: {nimi}")
-
     except FileExistsError:
         print("Tiedosto on jo olemassa.")
-
     except PermissionError:
         print("Ei käyttöoikeutta tiedoston luomiseen.")
+    except OSError as virhe:
+        print(f"Virhe tiedoston luomisessa: {virhe}")
 
-    except OSError as e:
-        print(f"Virhe tiedoston luomisessa: {e}")
-
-def cat(osat):
+def cat(osat, kayttaja):
     if len(osat) < 2:
         print("Käyttö: cat <tiedosto>")
         return
 
     nimi = osat[1]
 
+    if not tarkista_polku(nimi, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    kohde = hae_polku(nimi, kayttaja)
+
     try:
-        with open(nimi, "r", encoding="utf-8") as tiedosto:
+        with open(kohde, "r", encoding="utf-8") as tiedosto:
             sisalto = tiedosto.read()
             print(sisalto)
-
     except FileNotFoundError:
         print("Tiedostoa ei löydy.")
-
     except PermissionError:
         print("Ei käyttöoikeutta tiedoston lukemiseen.")
-
     except IsADirectoryError:
         print("Annettu polku on hakemisto, ei tiedosto.")
-
     except UnicodeDecodeError:
         print("Tiedostoa ei voida lukea tekstimuodossa.")
+    except OSError as virhe:
+        print(f"Virhe tiedoston lukemisessa: {virhe}")
 
-    except OSError as e:
-        print(f"Virhe tiedoston lukemisessa: {e}")
-
-def rm(osat): # Huuhu, pitkä fuktio :D
+def rm(osat, kayttaja):
     if len(osat) < 2:
         print("Käyttö: rm <kohde> [-r | -d]")
         return
@@ -147,22 +185,26 @@ def rm(osat): # Huuhu, pitkä fuktio :D
     rekursiivinen = "-r" in osat
     tyhja_hakemisto = "-d" in osat
 
-    nimi = None
-
-    for osa in osat[1:]:
-        if osa not in ["-r", "-d"]:
-            nimi = osa
-            break
+    nimi = next(
+        (osa for osa in osat[1:] if osa not in ["-r", "-d"]),
+        None
+    )
 
     if nimi is None:
         print("Kohdetta ei määritetty.")
         return
 
-    if not os.path.exists(nimi):
+    if not tarkista_polku(nimi, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    kohde = hae_polku(nimi, kayttaja)
+
+    if not os.path.lexists(kohde):
         print("Kohdetta ei löydy.")
         return
 
-    if os.path.isdir(nimi):
+    if os.path.isdir(kohde) and not os.path.islink(kohde):
         if not rekursiivinen and not tyhja_hakemisto:
             print("Hakemiston poistamiseen tarvitaan -r tai -d.")
             return
@@ -175,16 +217,12 @@ def rm(osat): # Huuhu, pitkä fuktio :D
 
         try:
             if rekursiivinen:
-                import shutil
-                shutil.rmtree(nimi)
+                shutil.rmtree(kohde)
             else:
-                os.rmdir(nimi)
-
+                os.rmdir(kohde)
             print(f"Hakemisto poistettu: {nimi}")
-
-        except OSError as e:
-            print(f"Virhe: {e}")
-
+        except OSError as virhe:
+            print(f"Virhe: {virhe}")
     else:
         vahvistus = input(f"Poistetaanko tiedosto '{nimi}'? (k/e): ")
 
@@ -193,32 +231,99 @@ def rm(osat): # Huuhu, pitkä fuktio :D
             return
 
         try:
-            os.remove(nimi)
+            os.remove(kohde)
             print(f"Tiedosto poistettu: {nimi}")
+        except OSError as virhe:
+            print(f"Virhe: {virhe}")
 
-        except OSError as e:
-            print(f"Virhe: {e}")
-
-def mv(osat):
+def mv(osat, kayttaja):
     if len(osat) < 3:
         print("Käyttö: mv <lähde> <kohde>")
         return
 
-    lahde = osat[1]
-    kohde = osat[2]
+    lahde, kohde = osat[1], osat[2]
+
+    if not tarkista_polku(lahde, kayttaja) or not tarkista_polku(kohde, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    lahde_polku = hae_polku(lahde, kayttaja)
+    kohde_polku = hae_polku(kohde, kayttaja)
 
     try:
-        if os.path.isdir(kohde):
-            kohde = os.path.join(kohde, os.path.basename(lahde))
+        if os.path.isdir(kohde_polku):
+            kohde_polku = os.path.join(
+                kohde_polku, os.path.basename(lahde_polku))
 
-        os.rename(lahde, kohde)
+        os.rename(lahde_polku, kohde_polku)
         print(f"Siirretty: {lahde} -> {kohde}")
+    except FileNotFoundError:
+        print("Lähdettä tai kohdehakemistoa ei löydy.")
+    except PermissionError:
+        print("Ei käyttöoikeutta siirtämiseen.")
+    except OSError as virhe:
+        print(f"Virhe siirtämisessä: {virhe}")
+
+def cp(osat, kayttaja):
+    if len(osat) < 3:
+        print("Käyttö: cp <lähde> <kohde> [-r]")
+        return
+
+    rekursiivinen = "-r" in osat
+    kohteet = [osa for osa in osat[1:] if osa != "-r"]
+
+    if len(kohteet) != 2:
+        print("Käyttö: cp <lähde> <kohde> [-r]")
+        return
+
+    lahde, kohde = kohteet
+
+    if not tarkista_polku(lahde, kayttaja) or not tarkista_polku(kohde, kayttaja):
+        print("Pääsy estetty.")
+        return
+
+    lahde_polku = hae_polku(lahde, kayttaja)
+    kohde_polku = hae_polku(kohde, kayttaja)
+
+    try:
+        if not os.path.exists(lahde_polku):
+            print("Lähdettä ei löydy.")
+            return
+
+        if os.path.isdir(lahde_polku) and not os.path.islink(lahde_polku):
+            if not rekursiivinen:
+                print("Hakemiston kopiointiin tarvitaan -r.")
+                return
+
+            if os.path.exists(kohde_polku):
+                print("Kohde on jo olemassa.")
+                return
+
+            shutil.copytree(lahde_polku, kohde_polku)
+
+        else:
+            if os.path.isdir(kohde_polku):
+                kohde_polku = os.path.join(
+                    kohde_polku, os.path.basename(lahde_polku))
+
+            if os.path.exists(kohde_polku):
+                vahvistus = input(
+                    f"Kohde '{kohde}' on jo olemassa. Ylikirjoitetaanko? (k/e): "
+                )
+
+                if vahvistus.lower() != "k":
+                    print("Kopiointi peruutettu.")
+                    return
+
+            shutil.copy2(lahde_polku, kohde_polku)
+
+        print(f"Kopioitu: {lahde} -> {kohde}")
 
     except FileNotFoundError:
         print("Lähdettä tai kohdehakemistoa ei löydy.")
-
     except PermissionError:
-        print("Ei käyttöoikeutta siirtämiseen.")
-
-    except OSError as e:
-        print(f"Virhe siirtämisessä: {e}")
+        print("Ei käyttöoikeutta kopiointiin.")
+    except shutil.Error as virhe:
+        print(f"Kopiointivirhe: {virhe}")
+    except OSError as virhe:
+        print(f"Virhe kopioinnissa: {virhe}")
