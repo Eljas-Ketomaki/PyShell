@@ -12,3 +12,7 @@
 - Sisäänrakennettu tekstieditori
 - Python-ohjelmien suorittaminen
 - Windows- ja Linux-yhteensopivuus
+
+**Lisenssi**
+
+PyShell on julkaistu MIT-lisenssillä.
